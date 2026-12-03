@@ -1,0 +1,14 @@
+build/
+*.o
+*.d
+*.elf
+*.map
+*.bin
+*.arcimg
+.vscode/
+__pycache__/
+# signing keys and secrets must never be committed
+keys/
+*.key
+*.pem
+secrets/

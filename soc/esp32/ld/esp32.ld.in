@@ -1,0 +1,54 @@
+/*
+ * Zikriyonium Arc - ESP32 RAM-resident image linker template.
+ * Run through the C preprocessor with IRAM_ORG/IRAM_LEN/DRAM_ORG/DRAM_LEN/STACK_SIZE.
+ * Code lives in IRAM, data in DRAM (SRAM2). Both images share this layout.
+ */
+ENTRY(_arc_entry)
+MEMORY
+{
+    iram (RX) : ORIGIN = IRAM_ORG, LENGTH = IRAM_LEN
+    dram (RW) : ORIGIN = DRAM_ORG, LENGTH = DRAM_LEN
+}
+SECTIONS
+{
+    .vectors : ALIGN(0x400)
+    {
+        _vecbase = .;
+        KEEP(*(.vectors))
+        _vecbase_end = .;
+    } > iram
+    ASSERT((_vecbase & 0x3FF) == 0, "VECBASE must be 1 KiB aligned")
+    ASSERT((_vecbase_end - _vecbase) <= 0x400, "vector table exceeds 1 KiB")
+    .text : ALIGN(4)
+    {
+        *(.literal .literal.* .text .text.*)
+        . = ALIGN(4);
+    } > iram
+    .rodata : ALIGN(4)
+    {
+        *(.rodata .rodata.* .srodata .srodata.*)
+        . = ALIGN(4);
+    } > dram
+    .data : ALIGN(4)
+    {
+        *(.data .data.* .sdata .sdata.*)
+        . = ALIGN(4);
+    } > dram
+    .bss (NOLOAD) : ALIGN(16)
+    {
+        _bss_start = .;
+        *(.bss .bss.* .sbss .sbss.* COMMON)
+        . = ALIGN(16);
+        _bss_end = .;
+    } > dram
+    .stack (NOLOAD) : ALIGN(16)
+    {
+        _arc_stack_bottom = .;
+        . += STACK_SIZE;
+        _arc_stack_top = .;
+    } > dram
+    /* Kernel heap: all remaining DRAM above the stack. */
+    _arc_heap_start = _arc_stack_top;
+    _arc_heap_end = ORIGIN(dram) + LENGTH(dram);
+    /DISCARD/ : { *(.comment) *(.note*) *(.xtensa.info) }
+}
