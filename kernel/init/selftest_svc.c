@@ -25,23 +25,15 @@ static void fail(const char *test, const char *what)
     arc_panic("selftest svc [%s]: %s", test, what);
 }
 /* Poll until cond() or ~5 s of CPU time passed (CCOUNT needs no interrupt). */
-#define WAIT_UNTIL(cond, test, what)
-\
-    do {
-\
-        uint32_t t0_ = arc_arch_cycle_count();
-\
-        while (!(cond)) {
-\
+#define WAIT_UNTIL(cond, test, what) \
+    do { \
+        uint32_t t0_ = arc_arch_cycle_count(); \
+        while (!(cond)) { \
             if ((uint32_t)(arc_arch_cycle_count() - t0_) > 5u * arc_soc_cpu_freq_hz()) {    \
-                fail(test, what);
-\
-            }
-\
-            arc_task_sleep_ticks(1u);
-\
-        }
-\
+                fail(test, what); \
+            } \
+            arc_task_sleep_ticks(1u); \
+        } \
     } while (0)
 /* ---- Q1: two producers, one consumer, capacity 4: ordering, blocking on both sides ---- */
 #define Q_ITEMS 1500u

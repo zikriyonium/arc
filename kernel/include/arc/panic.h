@@ -13,6 +13,5 @@ ARC_NORETURN void arc_panic_finish(void);
 /* True if a panic is already in progress (nested fault protection). */
 bool arc_panic_enter(void);
 #define ARC_ASSERT(cond) \
-    do { if (ARC_UNLIKELY(!(cond))) arc_assert_fail(#cond, __FILE__, __LINE__);
-} while (0)
+    do { if (ARC_UNLIKELY(!(cond))) arc_assert_fail(#cond, __FILE__, __LINE__); } while (0)
 #endif /* ARC_PANIC_H */
