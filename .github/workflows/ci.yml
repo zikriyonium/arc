@@ -1,0 +1,85 @@
+name: Zikriyonium Arc CI
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-24.04
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q build-essential python3 python3-pip libslirp0 libpixman-1-0 libglib2.0-0 libsdl2-2.0-0 libgcrypt20 libusb-1.0-0
+          python3 -m pip install --user --break-system-packages esptool pyserial cryptography
+
+      - name: Cache Espressif Xtensa toolchain & QEMU
+        id: cache-tools
+        uses: actions/cache@v4
+        with:
+          path: ~/arc-tools
+          key: arc-tools-esp-14.2.0_20241119-qemu-9.2.2_20250817
+
+      - name: Download & verify toolchain + QEMU
+        if: steps.cache-tools.outputs.cache-hit != 'true'
+        run: |
+          set -euo pipefail
+          TC_VER="esp-14.2.0_20241119"
+          TC_FILE="xtensa-esp-elf-14.2.0_20241119-x86_64-linux-gnu.tar.xz"
+          TC_URL="https://github.com/espressif/crosstool-NG/releases/download/${TC_VER}/${TC_FILE}"
+          TC_SHA256="e3e6dcf3d275c3c9ab0e4c8a9d93fd10e7efc035d435460576c9d95b4140c676"
+
+          Q_FILE="qemu-xtensa-softmmu-esp_develop_9.2.2_20250817-x86_64-linux-gnu.tar.xz"
+          Q_URL="https://github.com/espressif/qemu/releases/download/esp-develop-9.2.2-20250817/${Q_FILE}"
+          Q_SHA256="588bfaccd0f929650655d10a580f020c6ba9c131712d8fa519280081b8d126eb"
+
+          mkdir -p "$HOME/arc-tools"
+          cd "$HOME/arc-tools"
+
+          curl -fL -o "$TC_FILE" "$TC_URL"
+          echo "${TC_SHA256}  ${TC_FILE}" | sha256sum -c -
+          tar xf "$TC_FILE"
+          rm -f "$TC_FILE"
+
+          curl -fL -o "$Q_FILE" "$Q_URL"
+          echo "${Q_SHA256}  ${Q_FILE}" | sha256sum -c -
+          mkdir -p qemu && tar xf "$Q_FILE" -C qemu --strip-components=0
+          rm -f "$Q_FILE"
+
+      - name: Configure environment
+        run: |
+          echo "$HOME/arc-tools/xtensa-esp-elf/bin" >> "$GITHUB_PATH"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          echo "ARC_QEMU=$HOME/arc-tools/qemu/qemu/bin/qemu-system-xtensa" >> "$GITHUB_ENV"
+          echo "ARC_QEMU_DATA=$HOME/arc-tools/qemu/qemu/share/qemu" >> "$GITHUB_ENV"
+
+      - name: Fetch vetted third-party sources (Monocypher)
+        run: |
+          chmod +x tools/*.sh tools/*.py tests/qemu/test_boot.py
+          ./tools/fetch_third_party.sh
+
+      - name: Run host tests (ASan + UBSan) and QEMU suite
+        run: make clean && make test
+
+      - name: Build ESP32 flash image & report sizes
+        run: |
+          make EXTRA_DEFS="-DARC_BOOT_SELFTEST=1" flash-image
+          make size
+
+      - name: Upload firmware artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: zikriyonium-arc-esp32-firmware
+          path: |
+            build/wroom32_devkit/boot/arc_boot.bin
+            build/wroom32_devkit/kernel/arc_kernel.arcimg
+            build/wroom32_devkit/flash.bin
+          retention-days: 30
