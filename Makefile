@@ -1,7 +1,8 @@
 # Zikriyonium Arc - top level build
 # Two images: the boot stage (flash 0x1000) and the signed kernel image (flash 0x10000).
 # Usage: make [BOARD=wroom32_devkit] [CROSS=xtensa-esp32-elf-] [V=1]
-#        all | flash-image | run-qemu | test | size | clean | keys .DEFAULT_GOAL := all
+#        all | flash-image | run-qemu | test | size | clean | keys
+.DEFAULT_GOAL := all
 BOARD    ?= wroom32_devkit
 BUILD    ?= build/$(BOARD)
 V        ?= 0
@@ -13,7 +14,8 @@ CC       := $(CROSS)gcc
 SIZE     := $(CROSS)size
 ESPTOOL  ?= python3 -m esptool
 PYTHON   ?= python3
-# Signing. Development key is generated on first build and is git-ignored. KEYDIR         ?= keys
+# Signing. Development key is generated on first build and is git-ignored.
+KEYDIR         ?= keys
 SIGN_KEY       ?= $(KEYDIR)/arc_dev.key
 PUB_KEY        ?= $(KEYDIR)/arc_dev.pub
 KERNEL_VERSION ?= 1
@@ -21,7 +23,8 @@ SENSORS_CFG    ?= board/$(BOARD)/sensors.cfg
 GEN            := $(BUILD)/generated
 ARC_VERSION  := $(shell cat VERSION)
 ARC_BUILD_ID := $(shell git rev-parse --short=12 HEAD 2>/dev/null || echo nogit)
-# Extra defines for both images: make EXTRA_DEFS="-DARC_BOOT_SELFTEST=1" EXTRA_DEFS ?=
+# Extra defines for both images: make EXTRA_DEFS="-DARC_BOOT_SELFTEST=1"
+EXTRA_DEFS ?=
 BOOT_SRCS   := boot/arc_boot.c boot/image_loader.c
 KERNEL_SRCS := kernel/init/main.c kernel/init/banner.c kernel/init/selftest.c \
                kernel/init/selftest_sched.c kernel/init/selftest_svc.c kernel/init/selftest_sensors.c \
@@ -128,5 +131,6 @@ test-host:
 test-qemu:
 	$(PYTHON) tests/qemu/test_boot.py
 size: image
-	$(SIZE) -A $(BUILD)/boot/arc_boot.elf $(BUILD)/kernel/arc_kernel.elf clean:
+	$(SIZE) -A $(BUILD)/boot/arc_boot.elf $(BUILD)/kernel/arc_kernel.elf
+clean:
 	rm -rf build
