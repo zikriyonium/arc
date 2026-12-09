@@ -120,3 +120,18 @@ int strncmp(const char *a, const char *b, size_t n)
     }
     return (int)(uint8_t)*a - (int)(uint8_t)*b;
 }
+
+const char *strstr_(const char *hay, const char *needle)
+{
+    size_t n = strlen(needle);
+
+    if (n == 0u) {
+        return hay;
+    }
+    for (; *hay != '\0'; hay++) {
+        if (strncmp(hay, needle, n) == 0) {
+            return hay;
+        }
+    }
+    return NULL;
+}

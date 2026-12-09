@@ -33,6 +33,7 @@ KERNEL_SRCS := kernel/init/main.c kernel/init/banner.c kernel/init/selftest.c \
                kernel/sched/queue.c kernel/sched/evt.c kernel/sched/timer.c kernel/sched/wdt.c \
                kernel/drivers/i2c.c kernel/drivers/i2c_soft.c kernel/sensors/cfg.c kernel/sensors/channel.c \
                kernel/sensors/sensor.c kernel/sensors/bmx280.c kernel/sensors/gpio_sensor.c kernel/sensors/sim.c \
+               kernel/storage/kv.c kernel/net/at.c kernel/net/modem.c \
                $(GEN)/sensors_cfg.c
 SHARED_SRCS := kernel/log/console.c kernel/log/klog.c kernel/panic/panic.c \
                lib/string.c lib/printf.c $(ARCH_SRCS) $(SOC_SRCS) $(BOARD_SRCS)
@@ -127,6 +128,14 @@ test-host:
 	  kernel/sensors/gpio_sensor.c kernel/drivers/i2c.c kernel/drivers/i2c_soft.c kernel/mm/heap.c -lm \
 	  -o build/host/test_sensors
 	build/host/test_sensors
+	$(HOSTCC) -std=c17 -O1 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
+	  -fno-sanitize-recover=undefined -Itests/host/shim -Ikernel/include -Ilib/include \
+	  tests/host/test_kv.c kernel/storage/kv.c -o build/host/test_kv
+	build/host/test_kv
+	$(HOSTCC) -std=c17 -O1 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
+	  -fno-sanitize-recover=undefined -Itests/host/shim -Ikernel/include -Ilib/include \
+	  tests/host/test_at.c kernel/net/at.c kernel/net/modem.c lib/printf.c lib/string.c -o build/host/test_at
+	build/host/test_at
 
 test-qemu:
 	$(PYTHON) tests/qemu/test_boot.py

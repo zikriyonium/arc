@@ -9,4 +9,5 @@ size_t strlen(const char *s);
 size_t strnlen(const char *s, size_t max);
 int    strcmp(const char *a, const char *b);
 int    strncmp(const char *a, const char *b, size_t n);
+const char *strstr_(const char *hay, const char *needle);   /* NULL if absent */
 #endif /* ARC_LIB_STRING_H */
